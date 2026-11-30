@@ -57,6 +57,36 @@ Explainer projects add:
 | `npm run stage <dir>` | Stages the review player for publishing as an Artifact |
 | `npm run share` | `out/share.mp4` under 30 MB (`build` runs it too) |
 
+## Voiceover with Chatterbox
+
+`npm run voice` reads `docs/script.md` (one numbered line per beat: `N. CAPS TITLE. Text read as written.`) and builds `vo/main/scratch_vo.wav` plus word timings. Voice settings live in `docs/pronunciations.json`:
+
+```json
+"voice": { "model": "mlx-community/chatterbox-8bit", "ref_audio": null, "exaggeration": 0.4 }
+```
+
+- `ref_audio: null` uses Chatterbox's stock voice. To clone a voice, point it at a clean WAV of that voice, 10 to 30 s of speech with no music. Only clone your own voice or one you have permission to use.
+- `exaggeration` sets how expressive the read is; 0.4 is calm narration.
+- Chatterbox gives the same audio for the same text, so re-running never fixes a bad take. Variety comes from the dictionary's alternative spellings and the sampling temperature, which the build cycles through across takes.
+
+To try a single line by hand:
+
+```sh
+mlx_audio.tts.generate --model mlx-community/chatterbox-8bit --text "Hello there." --exaggeration 0.4 --output_path /tmp/try [--ref_audio voice.wav]
+```
+
+**Fixing pronunciation.** When a term comes out wrong, add a rule to `docs/pronunciations.json` instead of respelling the script (the script is also the captions):
+
+```json
+{ "text": "MCP", "say": ["Em-see-pee", "M-C-P"], "heard": "\\bm ?c ?p\\b" }
+```
+
+- `say` lists spellings to try, best first. Join letter acronyms with hyphens so they're read as one word.
+- `heard` is a regex whisper's transcript must match, as many times as the term appears, for a take to pass. Use `null` for names: whisper can't judge how a name sounds, so render a few takes and pick one by ear.
+- Rules apply in order, so put longer phrases before the acronyms inside them.
+
+`npm run voice` (3 takes per beat, keeping the best) ends by listing any beat that still fails a term or dropped words. Rebuild only those with `node tools/voice.mjs --takes 3 --only 03,09`, then run `npm run captions` to retime the film.
+
 ## Credit
 
 The engine follows 0xMovez's "How to build motion design studio with Opus 5.5" course on X: https://x.com/0xMovez/status/2104216919033192746 (more examples at https://www.prompt-motion.com/). The explainer kit (voice build with a pronunciation dictionary, word-anchored timing, captions, review player) was added on top.
