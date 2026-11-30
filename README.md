@@ -59,4 +59,4 @@ Explainer projects add:
 
 ## Credit
 
-The engine follows 0xMovez's "How to build motion design studio with Opus 5.5" course on X: https://x.com/0xMovez/status/2104216919033192746 (more examples at https://www.prompt-motion.com/). The explainer kit (voice build with a pronunciation dictionary, word-anchored timing, captions, review player) was added for "Why the Relevance Agent looks like that", November 2026.
+The engine follows 0xMovez's "How to build motion design studio with Opus 5.5" course on X: https://x.com/0xMovez/status/2104216919033192746 (more examples at https://www.prompt-motion.com/). The explainer kit (voice build with a pronunciation dictionary, word-anchored timing, captions, review player) was added on top.
