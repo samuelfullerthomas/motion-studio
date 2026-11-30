@@ -1,0 +1,221 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Motion Studio</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #141413; }
+  canvas { display: block; height: 100vh; width: auto; margin: 0 auto; }
+</style>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="film/timeline.js"></script>
+<script src="lib/motion.js"></script>
+<script>
+const TL = window.TIMELINE, W = TL.width, H = TL.height, BEAT = TL.beat, DUR = TL.dur;
+const C = { bg: '#141413', ink: '#F0EEE6', acc: '#D97757', dim: '#3A3935', card: '#1F1E1D', mute: '#87867F' };
+const DISPLAY = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+const MONO = 'Menlo, "SF Mono", monospace';
+const g = document.getElementById('c').getContext('2d');
+
+function label(str, x, y, font, color, align = 'center') {
+  g.font = font; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle';
+  g.fillText(str, x, y);
+}
+
+function rrect(x, y, w, h, r) {
+  g.beginPath(); g.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2)));
+}
+
+const SCENES = {
+  hook(t) {
+    const word = 'MOTION', track_ = 6;
+    g.font = `800 236px ${DISPLAY}`;
+    const widths = [...word].map((ch) => g.measureText(ch).width);
+    const total = widths.reduce((a, b) => a + b, 0) + track_ * (word.length - 1);
+    const push = 1 + 0.12 * spring(t - 1.4, 120, 20);
+    g.save(); g.translate(W / 2, H / 2); g.scale(push, push);
+
+    const cap = spring(t - 0.9, 200, 26);
+    g.globalAlpha = clamp((t - 0.9) * 5);
+    label('15s · 120 bpm · zero keyframes', 0, -190 + (1 - cap) * 24, `400 34px ${MONO}`, C.mute);
+
+    let x = -total / 2;
+    for (let i = 0; i < word.length; i++) {
+      const tt = t - 0.06 * i, s = spring(tt, 240, 16);
+      g.globalAlpha = clamp(tt * 10);
+      label(word[i], x, (1 - s) * 260, `800 236px ${DISPLAY}`, C.ink, 'left');
+      x += widths[i] + track_;
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = C.acc;
+    g.fillRect(-total / 2, 140, total * spring(t - 0.55, 200, 26), 16);
+    g.restore();
+  },
+
+  grid(t) {
+    const P = 160, S = 112, ox = W / 2 - 2.5 * P, oy = H / 2 - 3.5 * P;
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 6; c++) {
+      const dist = Math.hypot(c - 2.5, r - 3.5);
+      const s = spring(t - dist * 0.07, 280, 20);
+      const rot = (Math.PI / 4) * spring(t - 0.9 - dist * 0.03, 180, 18);
+      const dot = spring(t - 1.45 - dist * 0.025, 220, 24);
+      const size = S * s * (1 - 0.72 * dot);
+      g.save(); g.translate(ox + c * P, oy + r * P); g.rotate(rot);
+      g.fillStyle = (r * 6 + c) % 7 === 3 ? C.acc : C.ink;
+      rrect(-size / 2, -size / 2, size, size, (size / 2) * dot); g.fill();
+      g.restore();
+    }
+  },
+
+  words(t) {
+    const words = ["IT'S", 'ALL', 'JUST', 'MATH'];
+    const i = Math.min(3, Math.floor(t / BEAT)), lt = t - i * BEAT, inv = i % 2 === 1;
+    g.fillStyle = inv ? C.ink : C.bg; g.fillRect(0, 0, W, H);
+    g.font = `900 300px ${DISPLAY}`;
+    const fit = Math.min(1, 920 / g.measureText(words[i]).width);
+    const s = (1.35 - 0.35 * spring(lt, 300, 24)) * fit;
+    const rot = (rng(i + 11)() - 0.5) * 0.14 * (1 - spring(lt, 200, 20));
+    g.save(); g.translate(W / 2, H / 2); g.rotate(rot); g.scale(s, s);
+    label(words[i], 0, 0, `900 300px ${DISPLAY}`, i === 3 ? C.acc : inv ? C.bg : C.ink);
+    g.restore();
+    if (i === 3) {
+      g.globalAlpha = clamp((lt - 0.12) * 6);
+      label('f(t) → pixels', W / 2, H / 2 + 230, `400 40px ${MONO}`, C.mute);
+      g.globalAlpha = 1;
+    }
+  },
+
+  morph(t) {
+    const CLICK = 0.5, DONE = 1.3, CARD = 1.95;
+    const w = track(t, [[0, 520], [CLICK, 180], [CARD, 780]], 220, 26);
+    const h = track(t, [[0, 150], [CLICK, 180], [CARD, 460]], 220, 26);
+    const r = track(t, [[0, 75], [CLICK, 90], [CARD, 44]], 220, 26);
+    const enter = 0.6 + 0.4 * spring(t, 260, 22);
+    const press = 1 - 0.07 * pulse(t, CLICK - 0.08, 0.18);
+    const fill = t < CLICK ? mixColor(C.acc, C.dim, (t - CLICK + 0.06) / 0.12)
+      : t < DONE ? mixColor(C.dim, C.acc, (t - DONE + 0.06) / 0.12)
+      : mixColor(C.acc, C.card, (t - CARD + 0.06) / 0.12);
+
+    g.save(); g.translate(W / 2, H / 2); g.scale(enter * press, enter * press);
+    g.globalAlpha = clamp(t * 8);
+    g.fillStyle = fill; rrect(-w / 2, -h / 2, w, h, r); g.fill();
+
+    g.globalAlpha = swapAlpha(t, -1, CLICK);
+    label('Render', 0, 2, `600 64px ${DISPLAY}`, C.ink);
+
+    g.globalAlpha = swapAlpha(t, CLICK, DONE);
+    const a0 = t * 9;
+    g.strokeStyle = C.ink; g.lineWidth = 12; g.lineCap = 'round';
+    g.beginPath(); g.arc(0, 0, 50, a0, a0 + 1.2 + 0.8 * Math.sin(t * 6)); g.stroke();
+
+    g.globalAlpha = swapAlpha(t, DONE, CARD);
+    const k = clamp((t - DONE - 0.08) / 0.25);
+    g.strokeStyle = C.bg; g.lineWidth = 16; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(-38, 2);
+    if (k < 0.4) g.lineTo(lerp(-38, -10, k / 0.4), lerp(2, 30, k / 0.4));
+    else { g.lineTo(-10, 30); g.lineTo(lerp(-10, 42, (k - 0.4) / 0.6), lerp(30, -28, (k - 0.4) / 0.6)); }
+    g.stroke();
+
+    g.globalAlpha = swapAlpha(t, CARD, 99);
+    label('out/final.mp4', -330, -110, `600 48px ${MONO}`, C.ink, 'left');
+    label('1080 × 1920 · 60 fps · H.264', -330, -40, `400 30px ${MONO}`, C.mute, 'left');
+    g.fillStyle = C.dim; rrect(-330, 90, 660, 20, 10); g.fill();
+    g.fillStyle = C.acc; rrect(-330, 90, 660 * clamp((t - CARD - 0.1) / 0.35), 20, 10); g.fill();
+    g.restore();
+
+    const u = clamp((t - CLICK) / 0.35);
+    g.globalAlpha = 1 - u; g.strokeStyle = C.acc; g.lineWidth = 6;
+    g.beginPath(); g.arc(640, 1010, 20 + 90 * u, 0, Math.PI * 2); g.stroke();
+    g.globalAlpha = 1;
+
+    const cx = track(t, [[0, 1010], [0.02, 640], [0.85, 860], [CARD, 720]], 160, 24);
+    const cy = track(t, [[0, 1900], [0.02, 1010], [0.85, 1220], [CARD, 1150]], 160, 24);
+    g.save(); g.translate(cx, cy); g.scale(2.4, 2.4);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 26); g.lineTo(7, 20); g.lineTo(12, 31);
+    g.lineTo(16, 29); g.lineTo(11, 18); g.lineTo(19, 18); g.closePath();
+    g.fillStyle = C.ink; g.fill(); g.strokeStyle = C.bg; g.lineWidth = 1.5; g.stroke();
+    g.restore();
+  },
+
+  plot(t) {
+    const pw = 840, ph = 520, px = (W - pw) / 2, py = H / 2 - ph / 2 + 40;
+    const y0 = py + ph, y1 = py + ph * 0.3;
+    const axis = spring(t, 220, 26);
+    g.globalAlpha = 1; g.strokeStyle = C.dim; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(px, y0); g.lineTo(px + pw * axis, y0); g.stroke();
+    g.setLineDash([10, 12]);
+    g.beginPath(); g.moveTo(px, y1); g.lineTo(px + pw * axis, y1); g.stroke();
+    g.setLineDash([]);
+
+    const curves = [
+      { k: 90, d: 19, color: C.dim }, { k: 320, d: 14, color: C.mute }, { k: 170, d: 26, color: C.acc },
+    ];
+    curves.forEach((cv, i) => {
+      const p = clamp((t - 0.15 - i * 0.14) / 1.0);
+      if (p <= 0) return;
+      const pt = (x) => [px + pw * x, y0 - (y0 - y1) * spring(x * 1.1, cv.k, cv.d)];
+      g.strokeStyle = cv.color; g.lineWidth = i === 2 ? 10 : 6; g.lineCap = 'round';
+      g.beginPath();
+      for (let n = 0; n <= 120 * p; n++) { const [x, y] = pt(n / 120); n ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
+      const [hx, hy] = pt(p);
+      g.fillStyle = cv.color; g.beginPath(); g.arc(hx, hy, i === 2 ? 16 : 10, 0, Math.PI * 2); g.fill();
+    });
+
+    const tt = spring(t - 0.05, 220, 26);
+    g.globalAlpha = clamp(t * 6);
+    label('spring(t, k, d)', W / 2, py - 120 + (1 - tt) * 30, `600 56px ${MONO}`, C.ink);
+    g.globalAlpha = clamp((t - 0.7) * 5);
+    label('closed-form · pure function of time', W / 2, y0 + 110, `400 32px ${MONO}`, C.mute);
+    g.globalAlpha = 1;
+  },
+
+  rings(t) {
+    for (let b = 0; b < 4; b++) {
+      const bt = t - b * BEAT;
+      if (bt < 0) continue;
+      const u = 1 - Math.exp(-bt * 3.2);
+      g.globalAlpha = Math.max(0, 1 - bt / 1.4);
+      g.strokeStyle = b % 2 ? C.acc : C.ink; g.lineWidth = 18 * (1 - u) + 2;
+      g.beginPath(); g.arc(W / 2, H / 2, 60 + 760 * u, 0, Math.PI * 2); g.stroke();
+    }
+    g.globalAlpha = 1;
+    const ph = t % BEAT, rad = (90 + 40 * Math.exp(-ph * 10)) * spring(t, 300, 22);
+    g.fillStyle = C.acc; g.beginPath(); g.arc(W / 2, H / 2, rad, 0, Math.PI * 2); g.fill();
+    label(String(Math.min(4, Math.floor(t / BEAT) + 1)), W / 2, H / 2 + 6, `900 120px ${DISPLAY}`, C.bg);
+    g.globalAlpha = clamp((t - 0.2) * 5);
+    label('120 BPM', W / 2, H / 2 - 360, `600 48px ${MONO}`, C.ink);
+    label('every cut on the beat', W / 2, H / 2 + 360, `400 36px ${MONO}`, C.mute);
+    g.globalAlpha = 1;
+  },
+
+  lockup(t) {
+    const str = 'window.seek(t)', shown = Math.min(str.length, Math.floor(t / 0.04));
+    const out = 1 - clamp((t - 2.2) / 0.3), push = 1 + 0.03 * t;
+    g.save(); g.translate(W / 2, H / 2 - 40); g.scale(push, push); g.globalAlpha = out;
+    g.font = `600 84px ${MONO}`;
+    const cw = g.measureText('m').width;
+    let x = -(str.length * cw) / 2;
+    for (let i = 0; i < shown; i++) label(str[i], x + i * cw, 0, `600 84px ${MONO}`, i >= 7 && i <= 10 ? C.acc : C.ink, 'left');
+    if (shown < str.length || Math.floor(t / 0.25) % 2 === 0) {
+      g.fillStyle = C.acc; g.fillRect(x + shown * cw + 6, -44, cw * 0.6, 88);
+    }
+    const s2 = spring(t - 0.8, 200, 26);
+    g.globalAlpha = out * clamp((t - 0.8) * 6);
+    label('made entirely in code', 0, 150 + (1 - s2) * 60, `700 72px ${DISPLAY}`, C.ink);
+    g.globalAlpha = out * clamp((t - 1.2) * 5);
+    label('no After Effects · no keyframes · no assets', 0, 240, `400 30px ${MONO}`, C.mute);
+    g.restore();
+  },
+};
+
+function draw(t) {
+  g.globalAlpha = 1; g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+  for (const s of TL.scenes) if (t >= s.from && t < s.to) SCENES[s.id](t - s.from);
+}
+
+window.seek = (t) => { draw(t); return true; };
+
+if (!navigator.webdriver) {
+  const t0 = performance.now();
+  (function loop() { draw(((performance.now() - t0) / 1000) % DUR); requestAnimationFrame(loop); })();
+}
+</script>

@@ -1,0 +1,16 @@
+{
+  "name": "motion-studio",
+  "private": true,
+  "scripts": {
+    "stills": "node stills.mjs",
+    "draft": "node render.mjs --fps 30 --sub 1 && npm run audio && npm run mux",
+    "render": "node render.mjs --fps 60 --sub 4",
+    "audio": "node audio.mjs",
+    "mux": "ffmpeg -y -loglevel error -i out/silent.mp4 -i out/audio.wav -af loudnorm=I=-14:TP=-1.5:LRA=11 -ar 48000 -c:v copy -c:a aac -b:a 192k -shortest out/final.mp4",
+    "build": "npm run render && npm run audio && npm run mux",
+    "review": "sh review.sh"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0"
+  }
+}

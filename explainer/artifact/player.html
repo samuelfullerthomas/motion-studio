@@ -1,0 +1,250 @@
+<title>{{TITLE}}</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Barlow+Condensed:wght@800;900&family=Figtree:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the 9:16 film on the left with its transport underneath; beats and the live script on the right. Stacks on phones.
+   One committed dark look, matching the film's diagram palette. */
+:root {
+  color-scheme: dark;
+  --bg: #0d1017;
+  --panel: #151a24;
+  --raised: #1c2230;
+  --fg: #e4e8ef;
+  --muted: #9aa5b6;
+  --line: #2a3242;
+  --accent: #8ea8ff;
+  --gate: #f0b45a;
+  --label: #F5B323;
+  --display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body: "Figtree", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--fg); }
+body {
+  font-family: var(--body); font-size: 16px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 40px;
+}
+.wrap { --film: min(100%, calc(min(78vh, 820px) * 9 / 16)); max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: var(--film) minmax(0, 1fr); gap: 32px; align-items: start; }
+header { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(1.6rem, 4vw, 2.4rem); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { color: var(--muted); max-width: 64ch; margin: 0; }
+
+.stage { display: flex; flex-direction: column; gap: 12px; width: 100%; min-width: 0; }
+.screen { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #11151d; }
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; max-width: 100%; }
+.bigplay {
+  position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, #0b0e14 35%, transparent);
+  border: 0; cursor: pointer; color: var(--fg); font: 600 1rem var(--body);
+}
+.bigplay span { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 999px; background: var(--label); color: #0b0e14; font-weight: 700; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+.bigplay:focus-visible span { outline: 3px solid var(--fg); outline-offset: 3px; }
+
+.transport { display: flex; flex-direction: column; gap: 8px; }
+.track { position: relative; height: 28px; }
+.ticks { position: absolute; inset: 9px 0; pointer-events: none; }
+.ticks i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--line); }
+input[type=range] { position: absolute; inset: 0; width: 100%; margin: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--accent) var(--p, 0%), var(--raised) 0); }
+input[type=range]::-moz-range-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--accent) var(--p, 0%), var(--raised) 0); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -4px; border-radius: 50%; background: var(--fg); border: 3px solid var(--accent); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--fg); border: 3px solid var(--accent); }
+input[type=range]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+button.ctl {
+  font: 600 0.9rem var(--body); color: var(--fg); background: var(--raised); border: 1px solid var(--line);
+  border-radius: 8px; padding: 7px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+button.ctl:hover { border-color: var(--accent); }
+button.ctl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.ctl.primary { background: var(--accent); color: #0b0e14; border-color: var(--accent); min-width: 88px; justify-content: center; }
+.time { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: auto; }
+.note { font-size: 0.85rem; color: var(--muted); min-height: 1.3em; }
+
+.side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.now { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.now .beat { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
+.now h2 { font-family: var(--display); font-size: 1.35rem; margin: 0; }
+.words { font-size: 1.05rem; line-height: 1.65; color: var(--muted); max-width: 62ch; }
+.words span.said { color: var(--fg); }
+.words span.cur { color: #0b0e14; background: var(--label); border-radius: 4px; box-shadow: 0 0 0 2px var(--label); }
+
+.chapters { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.chapters button {
+  width: 100%; text-align: left; background: transparent; border: 1px solid var(--line); border-radius: 8px; color: var(--fg);
+  padding: 8px 10px; cursor: pointer; display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 8px; align-items: baseline; font: 500 0.92rem var(--body);
+}
+.chapters button:hover { border-color: var(--accent); }
+.chapters button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chapters .n { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.chapters .ts { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chapters li.on button { background: var(--raised); border-color: var(--label); }
+.chapters li.on .n { color: var(--label); }
+.how { font-size: 0.88rem; color: var(--muted); max-width: 62ch; }
+.how kbd { font-family: var(--mono); font-size: 0.8em; background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--fg); }
+
+@media (max-width: 860px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); }
+  .stage { width: min(100%, 440px); margin: 0 auto; }
+  header { grid-column: 1; }
+}
+@media (max-width: 480px) { .chapters { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .words span { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Draft film</span>
+    <h1>{{TITLE}}</h1>
+    <p class="lede">Scrub, jump between beats, and leave a comment with a copied timestamp.</p>
+  </header>
+
+  <section class="stage" aria-label="Film">
+    <div class="screen">
+      <canvas id="c" width="1080" height="1920" aria-label="Animated system diagram that grows beat by beat"></canvas>
+      <button class="bigplay" id="bigplay" type="button" aria-label="Play the film with sound"><span>▶ Play with sound</span></button>
+    </div>
+    <div class="transport">
+      <div class="track">
+        <div class="ticks" id="ticks"></div>
+        <input type="range" id="scrub" min="0" max="100" step="0.01" value="0" aria-label="Position in the film">
+      </div>
+      <div class="row">
+        <button class="ctl primary" id="play" type="button">▶ Play</button>
+        <button class="ctl" id="back" type="button" aria-label="Back 5 seconds">−5 s</button>
+        <button class="ctl" id="fwd" type="button" aria-label="Forward 5 seconds">+5 s</button>
+        <button class="ctl" id="copy" type="button">Copy timestamp</button>
+        <span class="time" id="time">0:00 / 0:00</span>
+      </div>
+      <div class="note" id="note" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="now">
+      <span class="beat" id="beatNo">Beat 1</span>
+      <h2 id="beatTitle"></h2>
+      <div class="words" id="words"></div>
+    </div>
+    <ol class="chapters" id="chapters"></ol>
+    <p class="how">Click a beat to jump to it. <kbd>Space</kbd> plays or pauses, <kbd>←</kbd> <kbd>→</kbd> move 5 seconds. To leave a note on a moment, pause there, press Copy timestamp and paste it into a comment.</p>
+  </aside>
+</div>
+
+<script>
+window.PLAYER = true;
+window.FONTS = {
+  display: '"Bricolage Grotesque", "Avenir Next", sans-serif',
+  mono: '"JetBrains Mono", Menlo, monospace',
+  label: '"Barlow Condensed", "Avenir Next Condensed", sans-serif',
+  ui: '"Figtree", "Avenir Next", sans-serif',
+};
+</script>
+<script src="film/words.js" charset="utf-8"></script>
+<script src="film/timeline.js" charset="utf-8"></script>
+<script src="film/captions.js" charset="utf-8"></script>
+<script src="lib/motion.js" charset="utf-8"></script>
+<script src="film/draw.js" charset="utf-8"></script>
+<script src="film/film.js" charset="utf-8"></script>
+<script>
+(async () => {
+  const DUR = window.TIMELINE.dur, WORDS = window.WORDS;
+  const $ = (id) => document.getElementById(id);
+  const scrub = $('scrub'), playBtn = $('play'), bigplay = $('bigplay'), note = $('note');
+  const fmt = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60); return m + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+  let beats = [];
+  try { beats = await (await fetch('script.json')).json(); } catch (e) { beats = []; }
+  scrub.max = DUR.toFixed(2);
+
+  // chapter list and scrubber ticks
+  const list = $('chapters');
+  beats.forEach((b, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = '<button type="button"><span class="n"></span><span class="tt"></span><span class="ts"></span></button>';
+    li.querySelector('.n').textContent = String(b.n).padStart(2, '0');
+    li.querySelector('.tt').textContent = b.title;
+    li.querySelector('.ts').textContent = fmt(b.t);
+    li.querySelector('button').addEventListener('click', () => seekTo(b.t + 0.01));
+    list.appendChild(li);
+    if (i > 0) { const tick = document.createElement('i'); tick.style.left = (b.t / DUR * 100) + '%'; $('ticks').appendChild(tick); }
+  });
+  const items = [...list.children];
+
+  // audio: the voiceover and score mix; the film falls back to a silent clock if it can't play
+  const audio = new Audio('voiceover.mp3');
+  audio.preload = 'auto';
+  let t = 0, playing = false, clock0 = 0, silent = false, shownBeat = -1, wordSpans = [];
+
+  try { await window.ready; } catch (e) {}
+
+  const beatAt = (time) => { let k = 0; beats.forEach((b, i) => { if (time >= b.t - 0.05) k = i; }); return k; };
+  function showBeat(k) {
+    if (k === shownBeat || !beats[k]) return;
+    shownBeat = k;
+    const b = beats[k];
+    $('beatNo').textContent = 'Beat ' + b.n + ' of ' + beats.length;
+    $('beatTitle').textContent = b.title;
+    const box = $('words'); box.textContent = '';
+    wordSpans = WORDS.filter((w) => w.beat === b.n).map((w) => {
+      const s = document.createElement('span'); s.textContent = w.w; box.appendChild(s); box.appendChild(document.createTextNode(' ')); return { s, w };
+    });
+    items.forEach((li, i) => li.classList.toggle('on', i === k));
+  }
+  function paint() {
+    window.seek(Math.min(t, DUR - 0.001));
+    scrub.value = t.toFixed(2);
+    scrub.style.setProperty('--p', (t / DUR * 100) + '%');
+    $('time').textContent = fmt(t) + ' / ' + fmt(DUR);
+    showBeat(beatAt(t));
+    for (const { s, w } of wordSpans) { s.classList.toggle('said', t >= w.e); s.classList.toggle('cur', t >= w.t && t < w.e); }
+  }
+  function loop() {
+    if (!playing) return;
+    t = silent ? (performance.now() - clock0) / 1000 : audio.currentTime;
+    if (t >= DUR) { t = DUR; pause(); }
+    paint();
+    requestAnimationFrame(loop);
+  }
+  async function play() {
+    if (t >= DUR - 0.05) t = 0;
+    bigplay.hidden = true;
+    playing = true; playBtn.textContent = '❚❚ Pause';
+    silent = false;
+    try { audio.currentTime = t; await audio.play(); note.textContent = ''; }
+    catch (e) { silent = true; clock0 = performance.now() - t * 1000; note.textContent = 'Sound could not start, so the film is playing silently.'; }
+    requestAnimationFrame(loop);
+  }
+  function pause() { playing = false; playBtn.textContent = '▶ Play'; try { audio.pause(); } catch (e) {} }
+  function seekTo(x) {
+    t = Math.max(0, Math.min(DUR, x)); bigplay.hidden = true;
+    if (silent) clock0 = performance.now() - t * 1000; else { try { audio.currentTime = t; } catch (e) {} }
+    paint();
+  }
+
+  playBtn.addEventListener('click', () => (playing ? pause() : play()));
+  bigplay.addEventListener('click', play);
+  scrub.addEventListener('input', () => seekTo(parseFloat(scrub.value)));
+  $('back').addEventListener('click', () => seekTo(t - 5));
+  $('fwd').addEventListener('click', () => seekTo(t + 5));
+  $('copy').addEventListener('click', () => {
+    const b = beats[beatAt(t)], stamp = fmt(t) + (b ? ' (beat ' + b.n + ', ' + b.title + ')' : '');
+    navigator.clipboard.writeText(stamp).then(() => { note.textContent = 'Copied ' + stamp + '.'; }, () => { note.textContent = 'Copy this into your comment: ' + stamp; });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, textarea')) return;
+    if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(); }
+    if (e.code === 'ArrowLeft') seekTo(t - 5);
+    if (e.code === 'ArrowRight') seekTo(t + 5);
+  });
+
+  // at rest: the full diagram as a poster, transport at the start
+  const m = location.hash.match(/^#beat-(\d+)$/);
+  if (m && beats[+m[1] - 1]) { seekTo(beats[+m[1] - 1].t + 0.01); }
+  else { window.seek(Math.min(DUR - 0.5, (beats[15] ? beats[15].t : 0) - 0.5)); showBeat(0); $('time').textContent = '0:00 / ' + fmt(DUR); }
+})();
+</script>

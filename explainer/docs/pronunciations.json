@@ -1,0 +1,18 @@
+{
+  "_about": "How the voice should say terms TTS gets wrong. Rules apply in order, so longer phrases come first. 'say' lists spellings to try, best first; the build cycles through them across takes. 'heard' is a regex that whisper's lowercase transcript must match at least as many times as the term appears; null means the spelling was picked by ear (names: whisper can't judge them) and is not checked. Letter acronyms are written joined with hyphens so the voice says them as one word, letter by letter. Add a rule the first time a term comes out wrong, never fix it by editing the script.",
+  "voice": {
+    "model": "mlx-community/chatterbox-8bit",
+    "ref_audio": null,
+    "exaggeration": 0.4
+  },
+  "rules": [
+    { "text": "AI", "say": ["ay-eye", "A-I"], "heard": "\\ba ?i\\b" },
+    { "text": "API", "say": ["ay-pee-eye", "A-P-I"], "heard": "\\b(api|a ?p ?i)\\b" },
+    { "text": "MCP", "say": ["Em-see-pee", "M-C-P"], "heard": "\\bm ?c ?p\\b" },
+    { "text": "PR", "say": ["Pee-arr", "P-R"], "heard": "\\bp ?r\\b" },
+    { "text": "PM", "say": ["Pee-em", "P.M."], "heard": "\\bp ?m\\b" },
+    { "text": "GA", "say": ["Jee-ay", "G-A"], "heard": "\\bg ?a\\b" },
+    { "text": "UI", "say": ["you-eye", "U-I"], "heard": "\\bu ?i\\b" },
+    { "text": "AWS", "say": ["Ay-double-you-ess", "A-W-S"], "heard": "\\b(aws|a ?w ?s|a double ?(u|you) ?s)\\b" }
+  ]
+}
